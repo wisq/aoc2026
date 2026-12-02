@@ -1,12 +1,10 @@
-[file] = System.argv()
-
 waypoints =
   "roygbv"
   |> String.graphemes()
   |> Enum.with_index()
   |> Map.new()
 
-File.read!(file)
+IO.read(:stdio, :eof)
 |> String.trim()
 |> String.graphemes()
 |> Enum.reduce({0, 0}, fn step, {old_pos, dist} ->
@@ -20,4 +18,5 @@ File.read!(file)
 
   {new_pos, dist + add_dist}
 end)
+|> elem(1)
 |> IO.inspect()
