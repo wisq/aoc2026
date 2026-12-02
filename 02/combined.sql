@@ -22,16 +22,17 @@ CREATE OR REPLACE AGGREGATE aoc02_distance(integer) (
 
 CREATE TEMPORARY TABLE waypoints (
 	id integer primary key,
-	letter char(1)
+	letter char(1),
+	sort_key integer
 );
 
-INSERT INTO waypoints (id, letter) VALUES
-	(0, 'r'),
-	(1, 'o'),
-	(2, 'y'),
-	(3, 'g'),
-	(4, 'b'),
-	(5, 'v')
+INSERT INTO waypoints (id, letter, sort_key) VALUES
+	(0, 'r', 0),
+	(1, 'o', 5),
+	(2, 'y', 4),
+	(3, 'g', 3),
+	(4, 'b', 2),
+	(5, 'v', 1)
 ;
 
 CREATE TEMPORARY TABLE aoc02_in (input text);
@@ -46,7 +47,8 @@ CREATE TEMPORARY TABLE aoc02_route (
 INSERT INTO aoc02_route (letter) SELECT string_to_table(input, NULL) FROM aoc02_in;
 
 SELECT 
-	aoc02_distance(wp.id ORDER BY r.id)
+	aoc02_distance(wp.id ORDER BY r.id) AS part1,
+	aoc02_distance(wp.id ORDER BY wp.sort_key) AS part2
 FROM 
 	aoc02_route r
 	INNER JOIN waypoints wp ON r.letter = wp.letter
