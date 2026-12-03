@@ -14,6 +14,9 @@ CREATE TEMPORARY TABLE aoc03_trees AS
 		split.grid_char = '#'
 ;
 
+CREATE UNIQUE INDEX ON aoc03_trees (x, y);
+ANALYZE aoc03_trees;
+
 
 --   12345 ← x
 -- 1 .A...
@@ -43,31 +46,16 @@ INNER JOIN aoc03_trees top_right ON (
 	top_right.x > top_left.x
 )
 INNER JOIN aoc03_trees bottom_left ON (
-	-- can be left of top_left
-	bottom_left.x <= top_left.x AND
-	-- must be downwards
-	bottom_left.y > top_left.y AND
 	-- should be exactly as left of top_left 
 	-- as top_right is lower than top_left
-	(top_left.x - bottom_left.x) = (top_right.y - top_left.y) AND
+	bottom_left.x = top_left.x - (top_right.y - top_left.y) AND
 	-- should be exactly as far below top_left
 	-- as top_right is to the right of top_left
-	(bottom_left.y - top_left.y) = (top_right.x - top_left.x)
+	bottom_left.y = top_left.y + (top_right.x - top_left.x)
 )
 INNER JOIN aoc03_trees bottom_right ON (
-	-- must be below top_right
-	bottom_right.y > top_right.y AND
-	-- must be right of bottom_left
-	bottom_right.x > bottom_left.x AND
-	-- bottom_right's distance from bottom_left
-        -- should be exactly the same as
-        -- top_right's distance from top_left
-	(bottom_right.x - bottom_left.x) = (top_right.x - top_left.x) AND
-	(bottom_right.y - bottom_left.y) = (top_right.y - top_left.y) AND
-	-- bottom_right's distance from top_right
-        -- should be exactly the same as
-        -- bottom_left's distance from top_left
-	(bottom_right.x - top_right.x) = (bottom_left.x - top_left.x) AND
-	(bottom_right.y - top_right.y) = (bottom_left.y - top_left.y)
+	-- same deal as bottom_left, except we reference top_right instead
+	bottom_right.x = top_right.x - (top_right.y - top_left.y) AND
+	bottom_right.y = top_right.y + (top_right.x - top_left.x)
 )
 ;
