@@ -1,12 +1,12 @@
 defmodule TreeSquares do
   def run(file) do
     trees = load(file)
-    by_column = index_by_column(trees)
+    max_row = trees |> Enum.map(fn {row, _} -> row end) |> Enum.max()
+    max_col = trees |> Enum.map(fn {_, col} -> col end) |> Enum.max()
 
     trees
-    |> Enum.group_by(fn {row, _} -> row end)
-    |> Enum.sum_by(fn {_row, trees} ->
-      count_row(trees, by_column)
+    |> Enum.sum_by(fn {row, col} ->
+      count_diagonal({row, col}, {row + 1, col + 1}, trees, max_row, max_col)
     end)
     |> IO.inspect()
   end
@@ -27,34 +27,29 @@ defmodule TreeSquares do
     |> MapSet.new()
   end
 
-  defp index_by_column(trees) do
-    trees
-    |> Enum.group_by(fn {_, col} -> col end)
-    |> Map.new(fn {col, trees} ->
-      {col, MapSet.new(trees, fn {row, ^col} -> row end)}
+  defp count_diagonal(_, {try_row, try_col}, _, max_row, max_col)
+       when try_row > max_row or try_col > max_col, do: 0
+
+  defp count_diagonal({my_row, my_col}, {try_row, try_col}, trees, max_row, max_col) do
+    [
+      {my_row, try_col},
+      {try_row, my_col},
+      {try_row, try_col}
+    ]
+    |> Enum.all?(&MapSet.member?(trees, &1))
+    |> then(fn
+      true -> 1
+      false -> 0
     end)
-  end
-
-  defp count_row([], _), do: 0
-
-  defp count_row([{row, col} | rest], by_column) do
-    my_row_set = Map.fetch!(by_column, col)
-
-    rest
-    |> Enum.map(fn {_row, col} -> col end)
-    |> then(&Map.take(by_column, &1))
-    |> Enum.sum_by(fn {other_col, other_row_set} ->
-      MapSet.intersection(my_row_set, other_row_set)
-      |> Enum.count(fn other_row ->
-        # We've found a rectangle.
-        # To be counted as a square, we need two things:
-        # 1: The row size must equal the column size.
-        # 2: It needs to be lower than us (so we don't double-count).
-        other_row > row &&
-          other_row - row == other_col - col
-      end)
-    end)
-    |> Kernel.+(count_row(rest, by_column))
+    |> Kernel.+(
+      count_diagonal(
+        {my_row, my_col},
+        {try_row + 1, try_col + 1},
+        trees,
+        max_row,
+        max_col
+      )
+    )
   end
 end
 
