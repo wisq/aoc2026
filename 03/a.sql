@@ -21,8 +21,8 @@ INNER JOIN aoc03_trees top_right ON (
 	top_right.x > top_left.x
 )
 INNER JOIN aoc03_trees bottom_left ON (
-	bottom_left.x = top_left.x
-	AND bottom_left.y > top_left.y
+	bottom_left.x = top_left.x AND
+	bottom_left.y > top_left.y
 )
 INNER JOIN aoc03_trees bottom_right ON (
 	bottom_right.x = top_right.x AND
