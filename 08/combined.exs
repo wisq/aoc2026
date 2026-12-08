@@ -21,10 +21,11 @@ defmodule Password do
     end)
   end
 
-  def solve(%Password{seed: seed, range: range}) do
+  def solve(%Password{seed: seed, range: range}, extra_start) do
     offset = String.length(seed)
 
     range
+    |> Enum.map(&Kernel.+(&1, extra_start))
     |> Enum.map(&char_at(seed, offset, &1))
     |> Enum.join("")
   end
@@ -36,11 +37,6 @@ defmodule Password do
     out_end = triangular(step + 1) + offset
     within_pos = out_end - pos - 1
     source_pos = step + within_pos
-
-    IO.puts(
-      "pos #{pos} in step #{step} (index #{within_pos}) wants character at pos #{source_pos}"
-    )
-
     char_at(seed, offset, source_pos)
   end
 
@@ -48,10 +44,21 @@ defmodule Password do
   def triangular_root(n), do: (:math.sqrt(8 * n + 1) - 1) / 2
 end
 
+defmodule Timed do
+  def run(desc, fun) do
+    {ms, rval} = :timer.tc(fun, :millisecond)
+    IO.puts("#{desc}: #{ms} ms")
+    rval
+  end
+end
+
 System.argv()
 |> Enum.each(fn file ->
-  Password.load(file)
-  |> IO.inspect()
-  |> Password.solve()
-  |> IO.inspect()
+  password = Password.load(file) |> IO.inspect()
+
+  [{1, 0}, {2, 100_000_000_000_000}]
+  |> Enum.each(fn {part, extra} ->
+    {ms, answer} = :timer.tc(Password, :solve, [password, extra], :microsecond)
+    IO.puts("Solved part #{part} in #{ms} µs: #{inspect(answer)}")
+  end)
 end)
