@@ -34,8 +34,8 @@ defmodule Password do
 
   def char_at(seed, offset, pos) do
     step = triangular_root(pos - offset) |> floor()
-    out_end = triangular(step + 1) + offset
-    within_pos = out_end - pos - 1
+    out_end = triangular(step + 1) + offset - 1
+    within_pos = out_end - pos
     source_pos = step + within_pos
     char_at(seed, offset, source_pos)
   end
