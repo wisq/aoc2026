@@ -89,21 +89,19 @@ defmodule Graph do
     |> Enum.map(&Row.parse/1)
   end
 
-  def solve(rows, solve_for) do
-    rows = rows |> reject_unused_rows(solve_for)
+  def solve(rows, to_solve) do
+    rows = rows |> reject_unused_rows(to_solve)
 
     columns =
       rows
       |> Enum.flat_map(&Map.keys(&1.coefficients))
       |> Enum.uniq()
-      |> IO.inspect()
 
     coefs_tensor =
       rows
-      |> Enum.map(fn %Row{coefficients: coefs} = row ->
+      |> Enum.map(fn %Row{coefficients: coefs} ->
         columns
         |> Enum.map(&Map.get(coefs, &1, 0))
-        |> IO.inspect(label: inspect(row))
       end)
       |> Nx.tensor(type: :f64)
 
@@ -117,8 +115,8 @@ defmodule Graph do
       |> Enum.map(fn %Row{constants: {_x, y}} -> y end)
       |> Nx.tensor(type: :f64)
 
-    x_solved = Nx.LinAlg.least_squares(coefs_tensor, x_tensor)
-    y_solved = Nx.LinAlg.least_squares(coefs_tensor, y_tensor)
+    x_solved = Timed.run("Solve X", fn -> Nx.LinAlg.least_squares(coefs_tensor, x_tensor) end)
+    y_solved = Timed.run("Solve Y", fn -> Nx.LinAlg.least_squares(coefs_tensor, y_tensor) end)
 
     [
       columns,
@@ -138,7 +136,7 @@ defmodule Graph do
       retry: false
     )
 
-    def reachable_nodes(start, rows) do
+    def reachable_nodes(initial, rows) do
       row_nodes =
         rows
         |> Enum.map(fn %Row{coefficients: coefs} ->
@@ -147,7 +145,8 @@ defmodule Graph do
           |> MapSet.new()
         end)
 
-      MapSet.new([start])
+      initial
+      |> MapSet.new()
       |> walk_reachable(row_nodes)
     end
 
@@ -180,8 +179,8 @@ defmodule Graph do
     end
   end
 
-  defp reject_unused_rows(rows, node) when is_binary(node) do
-    used_nodes = Walk.reachable_nodes(node, rows)
+  defp reject_unused_rows(rows, to_solve) do
+    used_nodes = Walk.reachable_nodes(to_solve, rows)
 
     rows
     |> Enum.filter(fn %Row{coefficients: coefs} ->
@@ -192,18 +191,18 @@ defmodule Graph do
   end
 end
 
+defmodule Timed do
+  def run(desc, fun) do
+    {ms, rval} = :timer.tc(fun, :millisecond)
+    IO.puts("#{desc}: #{ms} ms")
+    rval
+  end
+end
+
 [file | to_solve] = System.argv()
+graph = Timed.run("Load", fn -> Graph.load(file) end)
+solution = Timed.run("Solve", fn -> Graph.solve(graph, to_solve) end)
 
-graph = Graph.load(file)
-
-to_solve
-|> Enum.each(fn ts ->
-  :timer.tc(fn ->
-    Graph.solve(graph, ts)
-    |> IO.inspect()
-    |> Map.fetch!(ts)
-    |> IO.inspect(label: ts)
-  end)
-  |> elem(0)
-  |> IO.inspect(label: "time")
-end)
+solution
+|> Map.take(to_solve)
+|> Enum.each(fn {k, v} -> IO.inspect(v, label: k) end)
